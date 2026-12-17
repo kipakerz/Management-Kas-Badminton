@@ -1,0 +1,10 @@
+{
+  "description": "Tracks shared expenses and payment status for badminton groups, managing treasury balances, session costs, and member dues in a clean, mobile-first interface.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
