@@ -447,9 +447,9 @@ export function NewTransactionForm({
       </label>
 
       <label className="block space-y-2 text-sm font-medium">
-        <span>Terkait anggota (opsional)</span>
+        <span>Atas nama anggota (opsional)</span>
         <select value={memberId} onChange={(e) => setMemberId(e.target.value)} className={field}>
-          <option value="">— Tidak ada —</option>
+          <option value="">— Kas Klub / Umum —</option>
           {members.map((m) => (
             <option key={m.id} value={m.id}>
               {m.name}

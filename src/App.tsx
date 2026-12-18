@@ -23,6 +23,7 @@ const icons = {
   ledger: 'M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4',
   users:
     'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2m20 0v-2a4 4 0 00-3-4m-2-12a4 4 0 010 8M13 7a4 4 0 11-8 0 4 4 0 018 0z',
+  user: 'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2 M12 11a4 4 0 100-8 4 4 0 000 8z',
   login: 'M13 4h5a2 2 0 012 2v12a2 2 0 01-2 2h-5m-2-12 4 4-4 4m4-4H3',
   wallet:
     'M20 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2v-2M4 8h16a1 1 0 011 1v6a1 1 0 01-1 1h-5a4 4 0 010-8m0 4h1',
@@ -155,11 +156,13 @@ function StatusBadge({
 
 function TransactionItem({
   entry,
+  memberName,
   ledger = false,
   canDelete = false,
   onDelete,
 }: {
   entry: TransactionRow
+  memberName?: string | null
   ledger?: boolean
   canDelete?: boolean
   onDelete?: (entry: TransactionRow) => void
@@ -176,10 +179,26 @@ function TransactionItem({
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">{entry.description}</p>
-        <p className="mt-0.5 text-sm text-muted">
-          {dateLabel(entry.date)}
-          {ledger && <span className="sm:hidden"> · {entry.category}</span>}
-        </p>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-muted">
+          <span>{dateLabel(entry.date)}</span>
+          {memberName ? (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1 font-medium text-ink/80">
+                <Icon name="user" size={13} />
+                a.n. {memberName}
+              </span>
+            </>
+          ) : (
+            ledger && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>Kas Klub</span>
+              </>
+            )
+          )}
+          {ledger && <span className="sm:hidden">· {entry.category}</span>}
+        </div>
       </div>
       {ledger && (
         <span className="mr-3 hidden shrink-0 rounded-md border border-line bg-surface px-2 py-1 text-xs font-medium text-muted sm:inline">
@@ -316,12 +335,13 @@ export default function App() {
       if (filter === 'Masuk' && tx.type !== 'income') return false
       if (filter === 'Keluar' && tx.type !== 'expense') return false
       if (!query) return true
-      const haystack = `${tx.description} ${tx.category} ${dateLabel(tx.date)} ${rupiah(tx.amount)}`.toLocaleLowerCase(
+      const memberName = tx.member_id ? (memberById[tx.member_id]?.name ?? '') : 'Kas Klub'
+      const haystack = `${tx.description} ${tx.category} ${memberName} ${dateLabel(tx.date)} ${rupiah(tx.amount)}`.toLocaleLowerCase(
         'id-ID',
       )
       return haystack.includes(query)
     })
-  }, [transactions, filter, search])
+  }, [transactions, filter, search, memberById])
 
   // Member statistics: total contribution & total arrears
   const memberStats = useMemo(() => {
@@ -848,7 +868,15 @@ export default function App() {
                       {recentTransactions.length > 0 ? (
                         <ul className="divide-y divide-line">
                           {recentTransactions.map((entry) => (
-                            <TransactionItem key={entry.id} entry={entry} />
+                            <TransactionItem
+                              key={entry.id}
+                              entry={entry}
+                              memberName={
+                                entry.member_id
+                                  ? (memberById[entry.member_id]?.name ?? 'Anggota terhapus')
+                                  : null
+                              }
+                            />
                           ))}
                         </ul>
                       ) : (
@@ -1080,7 +1108,7 @@ export default function App() {
                     <input
                       type="search"
                       aria-label="Cari transaksi"
-                      placeholder="Cari transaksi…"
+                      placeholder="Cari transaksi atau nama anggota…"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       className={`${field} pl-10`}
@@ -1096,6 +1124,11 @@ export default function App() {
                       <TransactionItem
                         key={entry.id}
                         entry={entry}
+                        memberName={
+                          entry.member_id
+                            ? (memberById[entry.member_id]?.name ?? 'Anggota terhapus')
+                            : null
+                        }
                         ledger
                         canDelete={isAdmin}
                         onDelete={handleDeleteTransaction}
